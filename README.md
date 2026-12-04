@@ -1,55 +1,55 @@
-# embassy-max4466
+# hazard3-max4466
 
-[![Documentation](https://docs.rs/embassy-max4466/badge.svg)](https://docs.rs/embassy-max4466)
-[![Crate](https://img.shields.io/crates/v/embassy-max4466.svg)](https://crates.io/crates/embassy-max4466)
-[![License: GPL-2.0](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
+[![Documentation](https://docs.rs/hazard3-max4466/badge.svg)](https://docs.rs/hazard3-max4466)
+[![Crate](https://img.shields.io/crates/v/hazard3-max4466.svg)](https://crates.io/crates/hazard3-max4466)
 
-Driver async `no_std` pour le capteur microphone **MAX4466**, basé sur [Embassy](https://embassy.dev).
 
-# La version 0.2.0 de embassy-max4466
-est adoptée afin de stabiliser l’intégration avec l’écosystème Embassy et de réduire les conflits de dépendances. Cette mise à jour vise à améliorer la cohérence avec les autres crates du projet et à fiabiliser l’utilisation du driver microphone dans un environnement embarqué.
+Async `no_std` driver for the **MAX4466** microphone sensor, based on the hazard3 async project
+
+# Version 0.2.0 of hazard3-max4466
+was adopted to stabilize integration with the hazard3 ecosystem and reduce dependency conflicts. This update improves consistency with the project's other crates and makes the microphone driver more reliable in embedded environments.
 
 ```[dependencies]
-embassy-time = "0.5"
-embassy-sync = "0.8"
+hazard3-time = "0.5"
+hazard3-sync = "0.3"
 ```
 
-# La version 0.1.1 fournit un exemple clé en main 
+# Version 0.1.1 provides a ready-to-use example
 
 ## Features
 
 | Feature          | Description                                        |
 |------------------|----------------------------------------------------|
-| *(défaut)*       | Valeur ADC brute, aucun filtre                     |
-| `filter-ema`     | Filtre EMA (lissage exponentiel, alpha configurable) |
-| `filter-median`  | Filtre médian (fenêtre glissante de 5 samples)     |
+| *(default)*      | Raw ADC value, no filter                            |
+| `filter-ema`     | EMA filter (exponential smoothing, configurable alpha) |
+| `filter-median`  | Median filter (5-sample sliding window)             |
 
-Les deux features sont cumulables.
+Both features can be enabled together.
 
 
-## Utilisation
+## Usage
 
 ### Cargo.toml
 
 ```toml
-# Valeur brute uniquement
-embassy-max4466 = { version = "0.2.0" }
+# Raw value only
+hazard3-max4466 = { version = "0.2" }
 
-# Avec filtre EMA
-embassy-max4466 = { version = "0.2.0", features = ["filter-ema"] }
+# With EMA filter
+hazard3-max4466 = { version = "0.2", features = ["filter-ema"] }
 
-# Avec filtre médian
-embassy-max4466 = { version = "0.2.0", features = ["filter-median"] }
+# With median filter
+hazard3-max4466 = { version = "0.2", features = ["filter-median"] }
 
-# Les deux
-embassy-max4466 = { version = "0.2.0", features = ["filter-ema", "filter-median"] }
+# Both filters
+hazard3-max4466 = { version = "0.2", features = ["filter-ema", "filter-median"] }
 ```
 
-### Implémentation du trait `AdcReader` (exemple embassy-rp)
+### Implementing the `AdcReader` trait (hazard3-rp example)
 
 ```rust
-use embassy_max4466::driver::AdcReader;
-use embassy_rp::adc::{Adc, Async, Channel};
+use hazard3_max4466::driver::AdcReader;
+use hazard3_rp::adc::{Adc, Async, Channel};
 
 pub struct RpAdc<'d> {
     adc: Adc<'d, Async>,
@@ -63,13 +63,13 @@ impl AdcReader for RpAdc<'_> {
 }
 ```
 
-### Exemple complet
+### Complete example
 
 ```rust
-use embassy_executor::Spawner;
-use embassy_max4466::{Max4466, signals::MIC_SIGNAL};
+use hazard3_executor::Spawner;
+use hazard3_max4466::{Max4466, signals::MIC_SIGNAL};
 
-#[embassy_executor::task]
+#[hazard3_executor::task]
 async fn micro_task(adc: RpAdc<'static>) {
     let mut mic = Max4466::new(adc);
     mic.calibrate().await;
@@ -80,8 +80,8 @@ async fn micro_task(adc: RpAdc<'static>) {
     }
 }
 
-#[embassy_executor::task]
-async fn afficher_signal() {
+#[hazard3_executor::task]
+async fn display_signal() {
     loop {
         let data = MIC_SIGNAL.wait().await;
         defmt::info!("raw={} amplitude={}", data.raw, data.amplitude);
@@ -90,14 +90,14 @@ async fn afficher_signal() {
 ```
 
 
-## Exemple simple
+## Simple example
 
 ```rust
-use embassy_executor::Spawner;
-use embassy_max4466::{Max4466, signals::MIC_SIGNAL};
-use embassy_max4466::driver::AdcReader;
+use hazard3_executor::Spawner;
+use hazard3_max4466::{Max4466, signals::MIC_SIGNAL};
+use hazard3_max4466::driver::AdcReader;
 
-#[embassy_executor::task]
+#[hazard3_executor::task]
 async fn audio_task(mut adc: impl AdcReader) {
     let mut mic = Max4466::new(adc);
     mic.calibrate().await;
@@ -109,7 +109,7 @@ async fn audio_task(mut adc: impl AdcReader) {
     }
 }
 
-#[embassy_executor::task]
+#[hazard3_executor::task]
 async fn signal_handler() {
     loop {
         let data = MIC_SIGNAL.wait().await;
@@ -118,6 +118,6 @@ async fn signal_handler() {
 }
 ```
 
-## Licence
+## License
 
 GPL-2.0-or-later

@@ -1,12 +1,12 @@
 // Copyright (C) 2026 Jorge Andre Castro
-// GPL-2.0-or-later
 
-//! Driver principal `Max4466`.
+
+//! Main `Max4466` driver.
 //!
-//! Utilise directement les types ADC d'Embassy via des génériques contraints
-//!  par le trait `AdcReader` défini ici pas d'abstraction maison.
+//! Uses hazard3 ADC types directly through generics constrained by the
+//! `AdcReader` trait defined here, without a custom abstraction.
 
-use embassy_time::Timer;
+use hazard3_time::Timer;
 
 #[cfg(feature = "filter-ema")]
 use crate::filter_ema::EmaFilter;
@@ -14,17 +14,17 @@ use crate::filter_ema::EmaFilter;
 #[cfg(feature = "filter-median")]
 use crate::filter_median::MedianFilter;
 
-/// Trait abstrait minimal pour lire un canal ADC de façon async.
+/// Minimal abstract trait for asynchronously reading an ADC channel.
 ///
-/// Embassy ne fournit pas (encore) de trait ADC dans `embedded-hal-async`.
-/// On définit ici un trait minimal que l'utilisateur implémente pour son HAL
-/// (embassy-rp, embassy-stm32, etc.) en une ligne.
+/// hazard3 does not yet provide an ADC trait in `embedded-hal-async`.
+/// This module defines a minimal trait that users can implement for their HAL
+/// (hazard3-rp, hazard3-stm32, etc.) in a few lines.
 ///
-/// ## Implémentation pour embassy-rp
+/// ## hazard3-rp implementation
 ///
 /// ```rust,ignore
-/// use embassy_max4466::AdcReader;
-/// use embassy_rp::adc::{Adc, Async, Channel};
+/// use hazard3_max4466::AdcReader;
+/// use hazard3_rp::adc::{Adc, Async, Channel};
 ///
 /// pub struct RpAdc<'d> {
 ///     adc: Adc<'d, Async>,
@@ -38,17 +38,17 @@ use crate::filter_median::MedianFilter;
 /// }
 /// ```
 pub trait AdcReader {
-    /// Lit une valeur ADC brute (généralement 0–4095 sur 12 bits).
+    /// Reads a raw ADC value (typically 0–4095 for 12 bits).
     async fn read(&mut self) -> u16;
 }
 
-/// Driver pour le capteur microphone MAX4466.
+/// Driver for the MAX4466 microphone sensor.
 ///
-/// Générique sur `A : AdcReader` pour rester compatible avec tout HAL Embassy
-/// sans dépendance sur un crate HAL spécifique.
+/// Generic over `A: AdcReader` to remain compatible with every hazard3 HAL
+/// without depending on a specific HAL crate.
 pub struct Max4466<A: AdcReader> {
     adc: A,
-    /// Point zéro (offset DC) déterminé lors de la calibration.
+    /// Zero point (DC offset) determined during calibration.
     zero_point: u16,
 
     #[cfg(feature = "filter-ema")]
@@ -59,10 +59,10 @@ pub struct Max4466<A: AdcReader> {
 }
 
 impl<A: AdcReader> Max4466<A> {
-    /// Crée un nouveau driver.
+    /// Creates a new driver.
     ///
-    /// `zero_point` est initialisé à 2048 (milieu de plage 12 bits).
-    /// Appeler [`calibrate`](Self::calibrate) pour l'affiner.
+    /// `zero_point` is initialized to 2048 (the midpoint of a 12-bit range).
+    /// Call [`calibrate`](Self::calibrate) to refine it.
     pub fn new(adc: A) -> Self {
         Self {
             adc,
@@ -76,9 +76,9 @@ impl<A: AdcReader> Max4466<A> {
         }
     }
 
-    /// Calibre le point zéro en moyennant 128 lectures espacées de 500 µs.
+    /// Calibrates the zero point by averaging 128 readings spaced 500 µs apart.
     ///
-    /// À appeler au démarrage, micro sans signal (silence).
+    /// Call at startup while the microphone has no signal (silence).
     pub async fn calibrate(&mut self) {
         let mut sum: u32 = 0;
         for _ in 0..128 {
@@ -88,19 +88,18 @@ impl<A: AdcReader> Max4466<A> {
         self.zero_point = (sum / 128) as u16;
     }
 
-    /// Lit une valeur ADC brute, sans aucun post-traitement.
+    /// Reads a raw ADC value without post-processing.
     pub async fn read_raw(&mut self) -> u16 {
         self.adc.read().await
     }
 
-    /// Lit une valeur filtrée.
+    /// Reads a filtered value.
     ///
-    /// - Avec `filter-ema`    : retourne la sortie du filtre EMA.
-    /// - Avec `filter-median` : retourne la sortie du filtre médian.
-    /// - Sans aucune feature  : équivalent à [`read_raw`](Self::read_raw).
+    /// - With `filter-ema`: returns the EMA filter output.
+    /// - With `filter-median`: returns the median filter output.
+    /// - With neither feature: equivalent to [`read_raw`](Self::read_raw).
     ///
-    /// Si les deux features sont activées en même temps, EMA est appliqué
-    /// en premier, puis médian.
+    /// If both features are enabled, EMA is applied first, then the median filter.
     pub async fn read_filtered(&mut self) -> u16 {
         let raw = self.adc.read().await;
 
@@ -120,12 +119,12 @@ impl<A: AdcReader> Max4466<A> {
         value
     }
 
-    /// Mesure l'amplitude crête-à-crête sur une fenêtre de `window_ms` ms.
+    /// Measures the peak-to-peak amplitude over a `window_ms` millisecond window.
     ///
-    /// Effectue ~5 lectures par milliseconde (espacées de 200 µs).
-    /// Retourne `max - min` des valeurs lues.
+    /// Performs approximately 5 readings per millisecond (spaced 200 µs apart).
+    /// Returns `max - min` from the readings.
     ///
-    /// Publie automatiquement le résultat sur [`crate::signals::MIC_SIGNAL`].
+    /// Automatically publishes the result on [`crate::signals::MIC_SIGNAL`].
     pub async fn read_amplitude(&mut self, window_ms: u32) -> u16 {
         let samples = window_ms * 5;
         let mut min = u16::MAX;
@@ -144,14 +143,14 @@ impl<A: AdcReader> Max4466<A> {
 
         let amplitude = if max > min { max - min } else { 0 };
 
-        // Publication sur le signal global (toujours disponible).
+        // Publish to the global signal (always available).
         let raw = self.adc.read().await;
         crate::signals::MIC_SIGNAL.signal(crate::MicData { raw, amplitude });
 
         amplitude
     }
 
-    /// Retourne le point zéro courant (offset DC calibré).
+    /// Returns the current zero point (calibrated DC offset).
     pub fn zero_point(&self) -> u16 {
         self.zero_point
     }

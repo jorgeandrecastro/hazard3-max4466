@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Jorge Andre Castro
-// GPL-2.0-or-later
+
 
 //! Filtre médian à fenêtre glissante feature `filter-median`.
 //!

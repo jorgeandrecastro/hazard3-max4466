@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Jorge Andre Castro
-// GPL-2.0-or-later
+
 
 //! Signal global portant la dernière mesure publiée par [`crate::Max4466::read_amplitude`].
 //!
@@ -10,9 +10,9 @@
 //! lectures, l'ancienne valeur est écrasée.
 //!
 //! ```rust,ignore
-//! use embassy_max4466::signals::MIC_SIGNAL;
+//! use hazard3_max4466::signals::MIC_SIGNAL;
 //!
-//! #[embassy_executor::task]
+//! #[hazard3_executor::task]
 //! async fn afficher_micro() {
 //!     loop {
 //!         let data = MIC_SIGNAL.wait().await;
@@ -22,7 +22,7 @@
 //! ```
 
 use crate::MicData;
-use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, signal::Signal};
+use hazard3_sync::{blocking_mutex::raw::CriticalSectionRawMutex, signal::Signal};
 
 /// Signal global portant la dernière mesure publiée par [`crate::Max4466`].
 ///

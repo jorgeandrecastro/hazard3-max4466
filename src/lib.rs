@@ -1,26 +1,26 @@
 // Copyright (C) 2026  Jorge Andre Castro
-// GPL-2.0-or-later
 
-//! # embassy-max4466
+
+//! # hazard3-max4466
 //!
-//! Driver async `no_std` pour le capteur micro MAX4466, basé sur Embassy.
+//! Async `no_std` driver for the MAX4466 microphone sensor, based on hazard3.
 //!
-//! ## Features optionnelles
+//! ## Optional features
 //!
-//! | Feature          | Description                              |
-//! |------------------|------------------------------------------|
-//! | `filter-ema`     | Active le filtre EMA (moyenne exponentielle mobile) |
-//! | `filter-median`  | Active le filtre médian (fenêtre glissante de 5 samples) |
+//! | Feature          | Description                                  |
+//! |------------------|----------------------------------------------|
+//! | `filter-ema`     | Enables the EMA filter (exponential moving average) |
+//! | `filter-median`  | Enables the median filter (5-sample sliding window) |
 //!
-//! Par défaut, aucun filtre n'est activé : `read_raw` retourne la valeur ADC brute.
+//! By default, no filter is enabled: `read_raw` returns the raw ADC value.
 //!
-//! ## Exemple minimal
+//! ## Minimal example
 //!
 //! ```rust,ignore
-//! use embassy_max4466::Max4466;
-//! use embassy_rp::adc::{Adc, Channel, Config};
+//! use hazard3_max4466::Max4466;
+//! use hazard3_rp::adc::{Adc, Channel, Config};
 //!
-//! #[embassy_executor::task]
+//! #[hazard3_executor::task]
 //! async fn micro_task(adc: Adc<'static, Async>, ch: Channel<'static>) {
 //!     let mut mic = Max4466::new(adc, ch);
 //!     mic.calibrate().await;
@@ -35,10 +35,10 @@
 //! ## Exemple avec signal global
 //!
 //! ```rust,ignore
-//! use embassy_max4466::signals::MIC_SIGNAL;
+//! use hazard3_max4466::signals::MIC_SIGNAL;
 //!
-//! #[embassy_executor::task]
-//! async fn afficher_micro() {
+//! #[hazard3_executor::task]
+//! async fn display_microphone() {
 //!     loop {
 //!         let data = MIC_SIGNAL.wait().await;
 //!         defmt::info!("Amplitude: {}  Raw: {}", data.amplitude, data.raw);
@@ -60,11 +60,11 @@ pub mod filter_median;
 
 pub use driver::Max4466;
 
-/// Données publiées sur [`signals::MIC_SIGNAL`].
+/// Data published on [`signals::MIC_SIGNAL`].
 #[derive(Clone, Copy)]
 pub struct MicData {
-    /// Valeur ADC brute (0–4095 sur 12 bits).
+    /// Raw ADC value (0–4095 for 12 bits).
     pub raw: u16,
-    /// Amplitude crête-à-crête sur la fenêtre de mesure.
+    /// Peak-to-peak amplitude over the measurement window.
     pub amplitude: u16,
 }
