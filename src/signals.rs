@@ -1,19 +1,18 @@
 // Copyright (C) 2026 Jorge Andre Castro
 
-
-//! Signal global portant la dernière mesure publiée par [`crate::Max4466::read_amplitude`].
+//! Global signal carrying the latest measurement published by [`crate::Max4466::read_amplitude`].
 //!
-//! ## Utilisation
+//! ## Usage
 //!
-//! Le signal [`MIC_SIGNAL`] est un canal "last-value" : seule la dernière
-//! mesure est conservée. Si personne ne consomme les données entre deux
-//! lectures, l'ancienne valeur est écrasée.
+//! The [`MIC_SIGNAL`] signal is a "last-value" channel: only the latest
+//! measurement is retained. If no one consumes the data between two
+//! readings, the previous value is overwritten.
 //!
 //! ```rust,ignore
 //! use hazard3_max4466::signals::MIC_SIGNAL;
 //!
 //! #[hazard3_executor::task]
-//! async fn afficher_micro() {
+//! async fn display_microphone() {
 //!     loop {
 //!         let data = MIC_SIGNAL.wait().await;
 //!         defmt::info!("Amplitude: {}  Raw: {}", data.amplitude, data.raw);
@@ -24,13 +23,13 @@
 use crate::MicData;
 use hazard3_sync::{blocking_mutex::raw::CriticalSectionRawMutex, signal::Signal};
 
-/// Signal global portant la dernière mesure publiée par [`crate::Max4466`].
+/// Global signal carrying the latest measurement published by [`crate::Max4466`].
 ///
-/// Utilise un mutex section critique (`CriticalSectionRawMutex`),
-/// compatible bare-metal `no_std`.
+/// Uses a critical-section mutex (`CriticalSectionRawMutex`),
+/// compatible with bare-metal `no_std`.
 ///
-/// # Comportement
+/// # Behavior
 ///
-/// - `signal()`  publie une nouvelle mesure (écrase la précédente si non lue)
-/// - `wait()`    attend de manière asynchrone la prochaine mesure disponible
+/// - `signal()` publishes a new measurement (overwriting the previous one if unread)
+/// - `wait()` waits asynchronously for the next available measurement
 pub static MIC_SIGNAL: Signal<CriticalSectionRawMutex, MicData> = Signal::new();

@@ -1,16 +1,15 @@
 // Copyright (C) 2026 Jorge Andre Castro
 
-
-//! Filtre médian à fenêtre glissante feature `filter-median`.
+//! Sliding-window median filter for the `filter-median` feature.
 //!
-//! Conserve les 5 dernières valeurs ADC et retourne leur médiane.
-//! Fenêtre de taille 5 : bon compromis latence / rejet des pics parasites.
+//! Retains the latest 5 ADC values and returns their median.
+//! A window size of 5 provides a good compromise between latency and spike rejection.
 //!
-//! Entièrement `no_std`, pas d'allocation dynamique.
+//! Fully `no_std`, with no dynamic allocation.
 
 const WINDOW: usize = 5;
 
-/// Filtre médian sur fenêtre glissante de 5 échantillons.
+/// Median filter using a 5-sample sliding window.
 pub struct MedianFilter {
     buf: [u16; WINDOW],
     pos: usize,
@@ -18,7 +17,7 @@ pub struct MedianFilter {
 }
 
 impl MedianFilter {
-    /// Crée un filtre médian non initialisé.
+    /// Creates an uninitialized median filter.
     pub const fn new() -> Self {
         Self {
             buf: [0u16; WINDOW],
@@ -27,10 +26,10 @@ impl MedianFilter {
         }
     }
 
-    /// Soumet une nouvelle valeur et retourne la médiane courante.
+    /// Submits a new value and returns the current median.
     ///
-    /// Tant que la fenêtre n'est pas pleine, la médiane est calculée
-    /// sur les échantillons disponibles.
+    /// Until the window is full, the median is calculated
+    /// from the available samples.
     pub fn update(&mut self, input: u16) -> u16 {
         self.buf[self.pos] = input;
         self.pos = (self.pos + 1) % WINDOW;
@@ -40,17 +39,17 @@ impl MedianFilter {
         self.median()
     }
 
-    /// Calcule la médiane des `count` dernières valeurs.
+    /// Calculates the median of the latest `count` values.
     fn median(&self) -> u16 {
         let n = self.count;
-        // Copie partielle dans un tableau de travail (tri par insertion).
+        // Partial copy into a working array (insertion sort).
         let mut tmp = [0u16; WINDOW];
         tmp[..n].copy_from_slice(&self.buf[..n]);
         insertion_sort(&mut tmp[..n]);
         tmp[n / 2]
     }
 
-    /// Réinitialise le filtre.
+    /// Resets the filter.
     pub fn reset(&mut self) {
         self.buf = [0u16; WINDOW];
         self.pos = 0;
@@ -64,7 +63,7 @@ impl Default for MedianFilter {
     }
 }
 
-/// Tri par insertion en place  O(n²) mais n ≤ 5, donc parfaitement adapté.
+/// In-place insertion sort: O(n²), but n ≤ 5, so it is well suited.
 fn insertion_sort(arr: &mut [u16]) {
     let n = arr.len();
     for i in 1..n {

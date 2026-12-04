@@ -1,6 +1,5 @@
 // Copyright (C) 2026 Jorge Andre Castro
 
-
 //! Main `Max4466` driver.
 //!
 //! Uses hazard3 ADC types directly through generics constrained by the

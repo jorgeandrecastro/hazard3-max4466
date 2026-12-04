@@ -1,6 +1,5 @@
 // Copyright (C) 2026  Jorge Andre Castro
 
-
 //! # hazard3-max4466
 //!
 //! Async `no_std` driver for the MAX4466 microphone sensor, based on hazard3.
